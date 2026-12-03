@@ -77,6 +77,15 @@ While a block runs, the schedule entity is `on` and carries the block's value as
 
 **Does the card poll Home Assistant?** No. It loads the schedules once and then listens for changes.
 
+## Light on resources
+
+The card is built to run on small systems and old wall tablets:
+
+- No polling. One subscription delivers the schedules, one slow timer moves the "now" line and pauses while the tab or app is in the background.
+- It ignores the stream of unrelated state updates: the card only redraws when one of its own schedules changes.
+- Nothing is written to Home Assistant until you press **Save**, and saving is a single call.
+- One small file (about 21 KB compressed), no external requests, no extra integration, no entities of its own.
+
 ## Reusing the editor
 
 The editor is a standalone element, `<schedule-painter-editor>`, with no Home Assistant dependency. Give it a week (minutes since midnight, optional `data` per block) and listen for `week-changed`. Other cards or integrations can embed it to edit their own weekly plans. See `src/schedule-painter-editor.ts`.

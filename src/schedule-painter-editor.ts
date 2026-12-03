@@ -92,6 +92,8 @@ export class SchedulePainterEditor extends LitElement {
   private _lastData?: BlockData;
   private _t: Translate = translator("en");
   private _toastTimer?: number;
+  /** Lowest and highest value in the plan, worked out once per render for the colours. */
+  private _used: { min: number; max: number } | null = null;
 
   static styles = editorStyles;
 
@@ -405,6 +407,7 @@ export class SchedulePainterEditor extends LitElement {
     const modes: GroupMode[] = ["all", "each", "weekdays"];
     const groups = this._groups;
     const blocks = this._blocks;
+    this._used = valueRange(this._week, this.value?.key);
     const sel = this._week[this._days[0]][this._sel];
     const todayInGroup = this.now && this._days.includes(DAYS[this.now.day]);
     return html`
@@ -483,7 +486,7 @@ export class SchedulePainterEditor extends LitElement {
   private _renderBlock(b: Block, i: number) {
     const key = this.value?.key;
     const val = key ? b.data?.[key] : undefined;
-    const color = valueColor(valuePosition(val, this.value, valueRange(this._week, key)));
+    const color = valueColor(valuePosition(val, this.value, this._used));
     const top = (b.from / DAY_MINUTES) * 100;
     const height = ((b.to - b.from) / DAY_MINUTES) * 100;
     const selected = i === this._sel;
@@ -520,7 +523,7 @@ export class SchedulePainterEditor extends LitElement {
       ${v?.key
         ? html`<div class="stepper">
               <button class="round" aria-label="−" @click=${() => this._stepValue(-1)}>−</button>
-              <b style="color:${valueColor(valuePosition(val, v, valueRange(this._week, v.key)))}">${valueText || "–"}</b>
+              <b style="color:${valueColor(valuePosition(val, v, this._used))}">${valueText || "–"}</b>
               <button class="round" aria-label="+" @click=${() => this._stepValue(1)}>+</button>
             </div>
             ${presets.length

@@ -65,6 +65,14 @@ export class SchedulePainterCard extends LitElement {
   private _yamlFor = "";
   private _timer?: number;
   private _pendingItem?: string;
+  /** Cached list of schedule entity ids, so a busy Home Assistant does not make the card scan all entities. */
+  private _autoIds?: { registry: unknown; count: number; ids: string[] };
+  private _entries?: { config: unknown; ids: unknown; names: string; list: EntityEntry[] };
+  private _weeks = new WeakMap<object, Week>();
+  private _translate?: { lang: string | undefined; t: Translate };
+  private _onVisible = (): void => {
+    if (document.visibilityState === "visible") this._now = nowIn(this.hass?.config?.time_zone);
+  };
 
   static styles = cardStyles;
 
@@ -92,13 +100,18 @@ export class SchedulePainterCard extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    this._timer = window.setInterval(() => (this._now = nowIn(this.hass?.config?.time_zone)), TICK_MS);
+    // one slow timer for the "now" line; it does nothing while the tab or app is in the background
+    this._timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") this._now = nowIn(this.hass?.config?.time_zone);
+    }, TICK_MS);
+    document.addEventListener("visibilitychange", this._onVisible);
     if (this.hass && !this._unsub) this._subscribe();
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
     window.clearInterval(this._timer);
+    document.removeEventListener("visibilitychange", this._onVisible);
     const unsub = this._unsub;
     this._unsub = undefined;
     unsub?.then((fn) => fn()).catch(() => undefined);
@@ -108,7 +121,15 @@ export class SchedulePainterCard extends LitElement {
 
   private _subscribe(): void {
     if (!this.hass) return;
-    this._unsub = this.hass.connection.subscribeMessage<Change[]>((changes) => this._onChanges(changes), { type: "schedule/subscribe" });
+    let first = true;
+    this._unsub = this.hass.connection.subscribeMessage<Change[]>(
+      (changes) => {
+        // the first message after (re)connecting is the full list: start clean so deleted schedules do not linger
+        this._onChanges(changes, first);
+        first = false;
+      },
+      { type: "schedule/subscribe" },
+    );
     this._unsub.catch(async () => {
       // older Home Assistant without subscribe: load once
       try {
@@ -121,8 +142,8 @@ export class SchedulePainterCard extends LitElement {
     });
   }
 
-  private _onChanges(changes: Change[]): void {
-    const items = new Map(this._items);
+  private _onChanges(changes: Change[], reset = false): void {
+    const items = reset ? new Map<string, ScheduleItem>() : new Map(this._items);
     for (const c of changes) {
       const id = c.schedule_id ?? c.item?.id;
       if (c.change_type === "removed") items.delete(id);
@@ -130,18 +151,36 @@ export class SchedulePainterCard extends LitElement {
     }
     this._items = items;
     this._loaded = true;
+    this._autoIds = undefined; // schedules were added or removed: look again
     if (this._pendingItem && items.has(this._pendingItem)) this._idsFor = ""; // look up the new entity
+  }
+
+  /**
+   * All schedule entity ids. Scanning every entity is only done when the entity registry or the
+   * number of entities changed, not on each of the many state updates Home Assistant sends.
+   */
+  private _scheduleIds(hass: HomeAssistant): string[] {
+    const registry = hass.entities;
+    const cache = this._autoIds;
+    if (cache && cache.registry === registry && (registry !== undefined || cache.count === Object.keys(hass.states).length)) return cache.ids;
+    const ids = Object.keys(hass.states).filter((id) => id.startsWith("schedule."));
+    this._autoIds = { registry, count: registry !== undefined ? 0 : Object.keys(hass.states).length, ids };
+    return ids;
   }
 
   private _entityEntries(): EntityEntry[] {
     const hass = this.hass;
     if (!hass) return [];
     const configured = this._config?.entities ?? [];
-    if (configured.length) return configured.map((e) => (typeof e === "string" ? { entity: e } : e));
-    return Object.keys(hass.states)
-      .filter((id) => id.startsWith("schedule."))
-      .sort((a, b) => this._friendly(a).localeCompare(this._friendly(b)))
-      .map((entity) => ({ entity }));
+    const auto = configured.length ? undefined : this._scheduleIds(hass);
+    const names = auto ? auto.map((id) => this._friendly(id)).join("\n") : "";
+    const cache = this._entries;
+    if (cache && cache.config === this._config && cache.ids === auto && cache.names === names) return cache.list;
+    const list: EntityEntry[] = auto
+      ? [...auto].sort((a, b) => this._friendly(a).localeCompare(this._friendly(b))).map((entity) => ({ entity }))
+      : configured.map((e) => (typeof e === "string" ? { entity: e } : e));
+    this._entries = { config: this._config, ids: auto, names, list };
+    return list;
   }
 
   private _friendly(entity: string): string {
@@ -195,7 +234,7 @@ export class SchedulePainterCard extends LitElement {
     const st = this.hass?.states[entry.entity];
     const id = this._ids.get(entry.entity);
     const item = id ? this._items.get(id) : undefined;
-    const week = item ? fromRaw(item) : this._yaml.get(entry.entity);
+    const week = item ? this._weekOf(item) : this._yaml.get(entry.entity);
     const configured = entry.value !== undefined ? entry.value : this._config?.value;
     let value: ValueSettings | undefined;
     if (configured === false) value = undefined;
@@ -212,6 +251,16 @@ export class SchedulePainterCard extends LitElement {
       editable: !!item && st?.attributes.editable !== false,
       value,
     };
+  }
+
+  /** Convert a stored schedule once and reuse it until Home Assistant sends a changed one. */
+  private _weekOf(item: ScheduleItem): Week {
+    let week = this._weeks.get(item);
+    if (!week) {
+      week = fromRaw(item);
+      this._weeks.set(item, week);
+    }
+    return week;
   }
 
   protected willUpdate(changed: PropertyValues): void {
@@ -239,20 +288,19 @@ export class SchedulePainterCard extends LitElement {
     const old = changed.get("hass") as HomeAssistant | undefined;
     if (!old || !this.hass) return true;
     if (old.language !== this.hass.language) return true;
-    const entries = this._config.entities?.length ? this._entityEntries().map((e) => e.entity) : null;
-    if (!entries) {
-      const a = Object.keys(old.states).filter((k) => k.startsWith("schedule."));
-      const b = Object.keys(this.hass.states).filter((k) => k.startsWith("schedule."));
-      if (a.length !== b.length) return true;
-      return b.some((k) => old.states[k] !== this.hass!.states[k]);
-    }
-    return entries.some((k) => old.states[k] !== this.hass!.states[k]);
+    if (old.user?.is_admin !== this.hass.user?.is_admin || old.config?.time_zone !== this.hass.config?.time_zone) return true;
+    const before = this._entries?.list;
+    const entries = this._entityEntries();
+    if (entries !== before) return true;
+    return entries.some((e) => old.states[e.entity] !== this.hass!.states[e.entity]);
   }
 
   // ---------- actions ----------
 
   private get _t(): Translate {
-    return translator(this.hass?.locale?.language ?? this.hass?.language);
+    const lang = this.hass?.locale?.language ?? this.hass?.language;
+    if (!this._translate || this._translate.lang !== lang) this._translate = { lang, t: translator(lang) };
+    return this._translate.t;
   }
 
   private _select(entity: string): void {
