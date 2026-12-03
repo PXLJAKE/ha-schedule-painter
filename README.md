@@ -12,7 +12,7 @@ A touch-friendly week editor card for Home Assistant's built-in **Schedule** hel
 
 - **Tabs** at the top for all your schedules (or the ones you pick). A dot shows which schedule is on right now.
 - **Week at a glance**: one coloured bar per day, a line for "now", and a plain sentence such as "21.0 °C until 22:00".
-- **Day groups** like in thermostat apps: one plan for the whole week, one per day, or Mon–Fri plus Saturday and Sunday.
+- **Day groups** like in thermostat apps: one plan per day, Mon–Fri plus Saturday and Sunday, or one for the whole week.
 - **Paint and drag**: tap or drag over a free spot to add a block, drag a block to move it, drag its handles to change start and end (15-minute grid by default).
 - **A value per block**, for example 21 °C or 60 % brightness, with quick picks like Comfort / Eco / Night. Colours follow the value. Home Assistant shows the value as an attribute of the schedule entity while the block runs, so automations can use it.
 - **Templates** (workday, home office, weekend, all day, empty), **copy** a day to other days, **undo**, and nothing is written until you press **Save**.
@@ -76,6 +76,15 @@ While a block runs, the schedule entity is `on` and carries the block's value as
 **Changing the day group asks before it overwrites days.** Switching to a coarser group (for example from "every day" to "Mon–Sun") copies the first day of each group to the others. The card names the days that change and waits for your OK. Undo works too.
 
 **Does the card poll Home Assistant?** No. It loads the schedules once and then listens for changes.
+
+## Light on resources
+
+The card is built to run on small systems and old wall tablets:
+
+- No polling. One subscription delivers the schedules, one slow timer moves the "now" line and pauses while the tab or app is in the background.
+- It ignores the stream of unrelated state updates: the card only redraws when one of its own schedules changes.
+- Nothing is written to Home Assistant until you press **Save**, and saving is a single call.
+- One small file (about 21 KB compressed), no external requests, no extra integration, no entities of its own.
 
 ## Reusing the editor
 

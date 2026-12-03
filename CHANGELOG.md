@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.2.1
+
+- Tagesgruppen-Umschalter: Jeder Tag · Mo–Fr · Sa · So · Mo–So.
+- Sparsamer: Die Karte durchsucht nicht mehr bei jeder Zustandsänderung in Home Assistant alle Entitäten, sondern merkt sich ihre Zeitpläne und zeichnet nur neu, wenn sich einer davon ändert. Gemessen mit 5000 Entitäten und 3000 fremden Änderungen: kein einziges Neuzeichnen.
+- Die Jetzt-Linie pausiert, solange der Tab oder die App im Hintergrund ist.
+- Nach einer Verbindungsunterbrechung wird die Liste der Zeitpläne sauber neu geladen, gelöschte Zeitpläne bleiben nicht hängen.
+- Pläne werden nur noch einmal umgerechnet statt bei jedem Zeichnen.
+
 ## 0.2.0
 
 - Neuer Name: **Schedule Painter** (Repo `ha-schedule-painter`, Karte `custom:schedule-painter-card`, Datei `schedule-painter.js`, Baustein `<schedule-painter-editor>`). Wer 0.1.0 nutzt, ändert im Dashboard `custom:week-painter-card` in `custom:schedule-painter-card`.

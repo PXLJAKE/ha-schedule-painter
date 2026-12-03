@@ -1,6 +1,6 @@
 {
   "name": "ha-schedule-painter",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Touch-friendly week editor card for Home Assistant schedule helpers.",
   "license": "Apache-2.0",
   "private": true,

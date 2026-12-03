@@ -9,6 +9,8 @@ export interface HassEntity {
 
 export interface HomeAssistant {
   states: Record<string, HassEntity>;
+  /** Entity registry as the frontend holds it; a new object only when the registry changes. */
+  entities?: Record<string, unknown>;
   user?: { is_admin: boolean; name?: string };
   language?: string;
   locale?: { language: string };
