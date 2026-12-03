@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.2.2
+
+- Beim Bearbeiten ist jetzt immer zuerst „Jeder Tag“ gewählt. Die Gruppen Mo–Fr · Sa · So und Mo–So wählt man bei Bedarf selbst.
+
 ## 0.2.1
 
 - Tagesgruppen-Umschalter: Jeder Tag · Mo–Fr · Sa · So · Mo–So.
