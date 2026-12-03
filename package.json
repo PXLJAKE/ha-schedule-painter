@@ -1,0 +1,27 @@
+{
+  "name": "ha-week-painter",
+  "version": "0.1.0",
+  "description": "Touch-friendly week editor card for Home Assistant schedule helpers.",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "rollup -c",
+    "watch": "rollup -c --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "lit": "3.3.1"
+  },
+  "devDependencies": {
+    "@rollup/plugin-node-resolve": "16.0.1",
+    "@rollup/plugin-terser": "0.4.4",
+    "@rollup/plugin-typescript": "12.1.4",
+    "rollup": "4.50.1",
+    "tslib": "2.8.1",
+    "typescript": "5.9.2",
+    "vitest": "3.2.4"
+  }
+}
