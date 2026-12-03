@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.2.3
+
+- Doku-Website (Deutsch und Englisch) kommt als `schedule-painter-docs-<version>.zip` mit jedem Release.
+- README-Bilder zeigen die aktuelle Reihenfolge der Tagesgruppen. Keine Änderung an der Karte selbst.
+
 ## 0.2.2
 
 - Beim Bearbeiten ist jetzt immer zuerst „Jeder Tag“ gewählt. Die Gruppen Mo–Fr · Sa · So und Mo–So wählt man bei Bedarf selbst.
