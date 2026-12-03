@@ -4,6 +4,7 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ## 0.2.1
 
+- Tagesgruppen-Umschalter: Jeder Tag · Mo–Fr · Sa · So · Mo–So.
 - Sparsamer: Die Karte durchsucht nicht mehr bei jeder Zustandsänderung in Home Assistant alle Entitäten, sondern merkt sich ihre Zeitpläne und zeichnet nur neu, wenn sich einer davon ändert. Gemessen mit 5000 Entitäten und 3000 fremden Änderungen: kein einziges Neuzeichnen.
 - Die Jetzt-Linie pausiert, solange der Tab oder die App im Hintergrund ist.
 - Nach einer Verbindungsunterbrechung wird die Liste der Zeitpläne sauber neu geladen, gelöschte Zeitpläne bleiben nicht hängen.

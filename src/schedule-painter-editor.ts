@@ -404,7 +404,7 @@ export class SchedulePainterEditor extends LitElement {
 
   protected render() {
     const t = this._t;
-    const modes: GroupMode[] = ["all", "each", "weekdays"];
+    const modes: GroupMode[] = ["each", "weekdays", "all"];
     const groups = this._groups;
     const blocks = this._blocks;
     this._used = valueRange(this._week, this.value?.key);
