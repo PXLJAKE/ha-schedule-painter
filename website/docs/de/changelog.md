@@ -1,0 +1,23 @@
+# Changelog
+
+Die maßgebliche Liste ist [CHANGELOG.md](https://github.com/PXLJAKE/ha-schedule-painter/blob/main/CHANGELOG.md) im Repository. Die Versionen stehen auf der [Release-Seite](https://github.com/PXLJAKE/ha-schedule-painter/releases).
+
+## 0.2.2
+
+- Beim Bearbeiten ist jetzt immer zuerst „Jeder Tag“ gewählt. Die Gruppen Mo–Fr · Sa · So und Mo–So wählst du bei Bedarf selbst.
+
+## 0.2.1
+
+- Tagesgruppen-Umschalter in der Reihenfolge Jeder Tag · Mo–Fr · Sa · So · Mo–So.
+- Sparsamer: Die Karte durchsucht nicht mehr bei jeder Zustandsänderung alle Entitäten. Sie merkt sich ihre Zeitpläne und zeichnet nur neu, wenn sich einer davon ändert.
+- Die Jetzt-Linie pausiert, solange der Tab oder die App im Hintergrund ist.
+- Nach einer Verbindungsunterbrechung wird die Liste der Zeitpläne sauber neu geladen.
+
+## 0.2.0
+
+- Neuer Name: **Schedule Painter**. Wer 0.1.0 genutzt hat, ändert im Dashboard `custom:week-painter-card` in `custom:schedule-painter-card`.
+- README mit Bildern.
+
+## 0.1.0
+
+- Erste Testversion: Tabs, Wochenübersicht, Tageseditor mit Gruppen, Werte pro Block, Vorlagen, Kopieren, Rückgängig, Zeitpläne anlegen, Deutsch und Englisch.
