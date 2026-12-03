@@ -1,0 +1,481 @@
+import { LitElement, html, nothing, type PropertyValues } from "lit";
+import { property, state } from "lit/decorators.js";
+import {
+  DAYS,
+  DAY_MINUTES,
+  detectValueKey,
+  formatTime,
+  fromRaw,
+  nowIn,
+  status,
+  toRaw,
+  valuePosition,
+  valueRange,
+  weeksEqual,
+  type NowInfo,
+  type Week,
+} from "./model";
+import { translator, langOf, type Translate } from "./i18n";
+import type { EntityEntry, HomeAssistant, ScheduleItem, ValueSettings, WeekPainterCardConfig } from "./types";
+import { cardStyles } from "./styles";
+import { valueColor } from "./week-painter-editor";
+import "./week-painter-editor";
+import "./editor";
+
+const VERSION = "__VERSION__";
+const TICK_MS = 60_000;
+
+interface Change {
+  change_type: "added" | "updated" | "removed";
+  schedule_id: string;
+  item: ScheduleItem;
+}
+
+interface Resolved {
+  entity: string;
+  name: string;
+  week?: Week;
+  item?: ScheduleItem;
+  editable: boolean;
+  value?: ValueSettings;
+}
+
+export class WeekPainterCard extends LitElement {
+  @property({ attribute: false }) public hass?: HomeAssistant;
+  @state() private _config?: WeekPainterCardConfig;
+  @state() private _items = new Map<string, ScheduleItem>();
+  @state() private _ids = new Map<string, string>();
+  @state() private _yaml = new Map<string, Week>();
+  @state() private _loaded = false;
+  @state() private _active?: string;
+  @state() private _editing = false;
+  @state() private _startDay = 0;
+  @state() private _draft?: Week;
+  /** The saved week the editor started from (stable, so the editor keeps its undo history). */
+  @state() private _base?: Week;
+  @state() private _saving = false;
+  @state() private _error = "";
+  @state() private _note = "";
+  @state() private _now: NowInfo = nowIn(undefined);
+  @state() private _creating = false;
+  @state() private _newName = "";
+
+  private _unsub?: Promise<() => Promise<void> | void>;
+  private _idsFor = "";
+  private _yamlFor = "";
+  private _timer?: number;
+  private _pendingItem?: string;
+
+  static styles = cardStyles;
+
+  public static getConfigElement(): HTMLElement {
+    return document.createElement("week-painter-card-editor");
+  }
+
+  public static getStubConfig(): Partial<WeekPainterCardConfig> {
+    return {};
+  }
+
+  public setConfig(config: WeekPainterCardConfig): void {
+    if (!config) throw new Error("Invalid configuration");
+    if (config.entities !== undefined && !Array.isArray(config.entities)) throw new Error("entities must be a list");
+    this._config = { snap_minutes: 15, show_status: true, ...config };
+  }
+
+  public getCardSize(): number {
+    return this._editing ? 12 : 5;
+  }
+
+  public getGridOptions() {
+    return { columns: 12, min_columns: 6, rows: "auto" };
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    this._timer = window.setInterval(() => (this._now = nowIn(this.hass?.config?.time_zone)), TICK_MS);
+    if (this.hass && !this._unsub) this._subscribe();
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.clearInterval(this._timer);
+    const unsub = this._unsub;
+    this._unsub = undefined;
+    unsub?.then((fn) => fn()).catch(() => undefined);
+  }
+
+  // ---------- data ----------
+
+  private _subscribe(): void {
+    if (!this.hass) return;
+    this._unsub = this.hass.connection.subscribeMessage<Change[]>((changes) => this._onChanges(changes), { type: "schedule/subscribe" });
+    this._unsub.catch(async () => {
+      // older Home Assistant without subscribe: load once
+      try {
+        const list = await this.hass!.callWS<ScheduleItem[]>({ type: "schedule/list" });
+        this._items = new Map(list.map((i) => [i.id, i]));
+      } catch {
+        /* nothing to show */
+      }
+      this._loaded = true;
+    });
+  }
+
+  private _onChanges(changes: Change[]): void {
+    const items = new Map(this._items);
+    for (const c of changes) {
+      const id = c.schedule_id ?? c.item?.id;
+      if (c.change_type === "removed") items.delete(id);
+      else items.set(id, c.item);
+    }
+    this._items = items;
+    this._loaded = true;
+    if (this._pendingItem && items.has(this._pendingItem)) this._idsFor = ""; // look up the new entity
+  }
+
+  private _entityEntries(): EntityEntry[] {
+    const hass = this.hass;
+    if (!hass) return [];
+    const configured = this._config?.entities ?? [];
+    if (configured.length) return configured.map((e) => (typeof e === "string" ? { entity: e } : e));
+    return Object.keys(hass.states)
+      .filter((id) => id.startsWith("schedule."))
+      .sort((a, b) => this._friendly(a).localeCompare(this._friendly(b)))
+      .map((entity) => ({ entity }));
+  }
+
+  private _friendly(entity: string): string {
+    return this.hass?.states[entity]?.attributes.friendly_name ?? entity;
+  }
+
+  /** Map entity ids to stored schedule ids, once per entity list (cheap, one call). */
+  private async _resolveIds(entities: string[]): Promise<void> {
+    const key = entities.join(",");
+    if (!this.hass || key === this._idsFor || !entities.length) return;
+    this._idsFor = key;
+    try {
+      const res = await this.hass.callWS<Record<string, { unique_id?: string } | null>>({ type: "config/entity_registry/get_entries", entity_ids: entities });
+      const ids = new Map<string, string>();
+      for (const [entity, entry] of Object.entries(res)) if (entry?.unique_id) ids.set(entity, entry.unique_id);
+      this._ids = ids;
+      if (this._pendingItem) {
+        const match = [...ids.entries()].find(([, id]) => id === this._pendingItem);
+        if (match) {
+          this._active = match[0];
+          this._pendingItem = undefined;
+        }
+      }
+    } catch {
+      this._ids = new Map();
+    }
+  }
+
+  /** Schedules from YAML are not in the storage list: read them once through the get_schedule action. */
+  private async _loadYaml(entities: string[]): Promise<void> {
+    const key = entities.join(",");
+    if (!this.hass || key === this._yamlFor || !entities.length) return;
+    this._yamlFor = key;
+    try {
+      const res = await this.hass.callWS<{ response: Record<string, Record<string, unknown>> }>({
+        type: "call_service",
+        domain: "schedule",
+        service: "get_schedule",
+        target: { entity_id: entities },
+        return_response: true,
+      });
+      const yaml = new Map<string, Week>();
+      for (const [entity, raw] of Object.entries(res.response ?? {})) yaml.set(entity, fromRaw(raw as never));
+      this._yaml = yaml;
+    } catch {
+      /* shown as "not found" */
+    }
+  }
+
+  private _resolve(entry: EntityEntry): Resolved {
+    const st = this.hass?.states[entry.entity];
+    const id = this._ids.get(entry.entity);
+    const item = id ? this._items.get(id) : undefined;
+    const week = item ? fromRaw(item) : this._yaml.get(entry.entity);
+    const configured = entry.value !== undefined ? entry.value : this._config?.value;
+    let value: ValueSettings | undefined;
+    if (configured === false) value = undefined;
+    else if (configured && configured.key) value = configured;
+    else if (week) {
+      const key = detectValueKey(week);
+      value = key ? { ...(configured || {}), key } : undefined;
+    }
+    return {
+      entity: entry.entity,
+      name: entry.name ?? item?.name ?? this._friendly(entry.entity),
+      week,
+      item,
+      editable: !!item && st?.attributes.editable !== false,
+      value,
+    };
+  }
+
+  protected willUpdate(changed: PropertyValues): void {
+    if (changed.has("hass") && this.hass) {
+      if (!this._unsub && this.isConnected) this._subscribe();
+      const prev = changed.get("hass") as HomeAssistant | undefined;
+      if (!prev || prev.config?.time_zone !== this.hass.config?.time_zone) this._now = nowIn(this.hass.config?.time_zone);
+    }
+  }
+
+  protected updated(): void {
+    const entries = this._entityEntries();
+    const ids = entries.map((e) => e.entity).filter((e) => this.hass?.states[e]);
+    void this._resolveIds(ids);
+    if (this._loaded) {
+      const yaml = ids.filter((e) => this.hass?.states[e]?.attributes.editable === false);
+      void this._loadYaml(yaml);
+    }
+  }
+
+  /** Only re-render when one of the shown schedules changed state, not on every Home Assistant update. */
+  protected shouldUpdate(changed: PropertyValues): boolean {
+    if (!this._config) return false;
+    if (changed.size > 1 || !changed.has("hass")) return true;
+    const old = changed.get("hass") as HomeAssistant | undefined;
+    if (!old || !this.hass) return true;
+    if (old.language !== this.hass.language) return true;
+    const entries = this._config.entities?.length ? this._entityEntries().map((e) => e.entity) : null;
+    if (!entries) {
+      const a = Object.keys(old.states).filter((k) => k.startsWith("schedule."));
+      const b = Object.keys(this.hass.states).filter((k) => k.startsWith("schedule."));
+      if (a.length !== b.length) return true;
+      return b.some((k) => old.states[k] !== this.hass!.states[k]);
+    }
+    return entries.some((k) => old.states[k] !== this.hass!.states[k]);
+  }
+
+  // ---------- actions ----------
+
+  private get _t(): Translate {
+    return translator(this.hass?.locale?.language ?? this.hass?.language);
+  }
+
+  private _select(entity: string): void {
+    if (this._editing && this._draft && this._base && !weeksEqual(this._draft, this._base)) {
+      this._error = this._t("unsaved");
+      return; // keep unsaved work; save or discard first
+    }
+    this._active = entity;
+    this._editing = false;
+    this._error = "";
+    this._note = "";
+  }
+
+  private _edit(r: Resolved, day = this._now.day): void {
+    this._base = r.week;
+    this._startDay = day;
+    this._draft = undefined;
+    this._editing = true;
+    this._error = "";
+    this._note = "";
+  }
+
+  private _discard(): void {
+    this._editing = false;
+    this._draft = undefined;
+    this._error = "";
+  }
+
+  private async _save(r: Resolved): Promise<void> {
+    if (!this.hass || !r.item || !this._draft) return;
+    this._saving = true;
+    this._error = "";
+    try {
+      await this.hass.callWS({
+        type: "schedule/update",
+        schedule_id: r.item.id,
+        name: r.item.name,
+        ...(r.item.icon ? { icon: r.item.icon } : {}),
+        ...toRaw(this._draft),
+      });
+      this._editing = false;
+      this._draft = undefined;
+      this._note = this._t("saved");
+    } catch (err) {
+      this._error = this._t("save_failed", { error: (err as { message?: string })?.message ?? String(err) });
+    } finally {
+      this._saving = false;
+    }
+  }
+
+  private async _create(): Promise<void> {
+    const name = this._newName.trim();
+    if (!this.hass || !name) return;
+    try {
+      const item = await this.hass.callWS<ScheduleItem>({ type: "schedule/create", name, icon: "mdi:calendar-clock" });
+      this._pendingItem = item.id;
+      this._creating = false;
+      this._newName = "";
+      this._idsFor = "";
+    } catch (err) {
+      this._error = (err as { message?: string })?.message ?? String(err);
+    }
+  }
+
+  // ---------- rendering ----------
+
+  private _fmt(val: unknown, v?: ValueSettings): string {
+    if (val === undefined || val === null || val === "") return "";
+    const unit = v?.unit ? ` ${v.unit}` : "";
+    if (typeof val === "number") {
+      const step = String(v?.step ?? 1);
+      const digits = step.includes(".") ? step.split(".")[1].length : 0;
+      return `${val.toLocaleString(langOf(this.hass?.language), { minimumFractionDigits: digits, maximumFractionDigits: digits })}${unit}`;
+    }
+    return `${String(val)}${unit}`;
+  }
+
+  private _when(dayOffset: number, minute: number): string {
+    const t = this._t;
+    const time = formatTime(minute, false);
+    if (dayOffset === 0) return time;
+    if (dayOffset === 1) return `${t("tomorrow")} ${time}`;
+    const short = t("days_short").split(",");
+    return `${short[(this._now.day + dayOffset) % 7]} ${time}`;
+  }
+
+  private _renderStatus(r: Resolved) {
+    if (!r.week || this._config?.show_status === false) return nothing;
+    const t = this._t;
+    const s = status(r.week, this._now);
+    const key = r.value?.key;
+    if (s.active) {
+      const val = this._fmt(key ? s.active.data?.[key] : undefined, r.value);
+      return html`<div class="status">
+        <small>${t("now_on")}</small>
+        <b>${val || t("now_on")} ${s.until ? t("until", { when: this._when(s.until.dayOffset, s.until.minute) }) : `· ${t("never_changes")}`}</b>
+      </div>`;
+    }
+    if (!s.until) return html`<div class="status"><small>${t("now_off")}</small><b>${t("now_off")} · ${t("never_changes")}</b></div>`;
+    const nextVal = s.next && key ? this._fmt(s.next.data?.[key], r.value) : "";
+    return html`<div class="status">
+      <small>${t("now_off")}</small>
+      <b>${t("now_off")} ${t("until", { when: this._when(s.until.dayOffset, s.until.minute) })}${nextVal ? html`, ${t("then", { value: nextVal })}` : nothing}</b>
+    </div>`;
+  }
+
+  private _renderWeek(r: Resolved) {
+    const week = r.week!;
+    const short = this._t("days_short").split(",");
+    const key = r.value?.key;
+    const used = valueRange(week, key);
+    const canEdit = r.editable && !!this.hass?.user?.is_admin;
+    return html`<div class="week">
+        ${DAYS.map((day, i) => {
+          const today = i === this._now.day;
+          return html`<button class="wrow ${today ? "today" : ""}" ?disabled=${!canEdit} style="opacity:1;cursor:${canEdit ? "pointer" : "default"}" @click=${() => this._edit(r, i)} aria-label=${short[i]}>
+            <span class="d">${short[i]}</span>
+            <span class="track">
+              ${week[day].map(
+                (b) =>
+                  html`<i class="bar" style="left:${(b.from / DAY_MINUTES) * 100}%;width:${((b.to - b.from) / DAY_MINUTES) * 100}%;--c:${valueColor(valuePosition(key ? b.data?.[key] : undefined, r.value, used))}"></i>`,
+              )}
+              ${today ? html`<i class="nowline" style="left:${(this._now.minute / DAY_MINUTES) * 100}%"></i>` : nothing}
+            </span>
+          </button>`;
+        })}
+      </div>
+      <div class="scale" aria-hidden="true"><span></span><div><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
+      ${this._renderLegend(r)}`;
+  }
+
+  private _renderLegend(r: Resolved) {
+    const v = r.value;
+    if (!v?.key || !r.week) return nothing;
+    const values = new Set<number>();
+    for (const d of DAYS) for (const b of r.week[d]) if (typeof b.data?.[v.key] === "number") values.add(b.data[v.key] as number);
+    const sorted = [...values].sort((a, b) => a - b).slice(0, 6);
+    if (!sorted.length) return nothing;
+    return html`<div class="legend">
+      ${sorted.map((x) => html`<span><i style="background:${valueColor(valuePosition(x, v, valueRange(r.week, v.key)))}"></i>${this._fmt(x, v)}</span>`)}
+      <span><i style="background:var(--wp-off);outline:1px solid var(--wp-line)"></i>${this._t("legend_off")}</span>
+    </div>`;
+  }
+
+  protected render() {
+    if (!this._config || !this.hass) return nothing;
+    const t = this._t;
+    const entries = this._entityEntries();
+    const isAdmin = !!this.hass.user?.is_admin;
+    const canCreate = isAdmin && !this._config.entities?.length;
+    const active = entries.find((e) => e.entity === this._active) ?? entries[0];
+    const r = active ? this._resolve(active) : undefined;
+    const hasEmpty = r?.week && DAYS.every((d) => !r.week![d].length);
+
+    return html`<ha-card>
+      ${this._config.title ? html`<h2 class="title">${this._config.title}</h2>` : nothing}
+      ${entries.length > 1 || canCreate
+        ? html`<div class="tabs" role="tablist">
+            ${entries.map((e) => {
+              const on = e.entity === active?.entity;
+              const lit = this.hass!.states[e.entity]?.state === "on";
+              return html`<button role="tab" aria-selected=${on} class="tab ${on ? "on" : ""}" @click=${() => this._select(e.entity)}>
+                <i class="dot ${lit ? "lit" : ""}"></i>${e.name ?? this._friendly(e.entity)}
+              </button>`;
+            })}
+            ${canCreate ? html`<button class="tab" aria-label=${t("new_schedule")} @click=${() => (this._creating = !this._creating)}>+</button>` : nothing}
+          </div>`
+        : nothing}
+      ${this._creating
+        ? html`<div class="new">
+            <input .value=${this._newName} placeholder=${t("new_name")} aria-label=${t("new_name")} @input=${(e: Event) => (this._newName = (e.target as HTMLInputElement).value)} @keydown=${(e: KeyboardEvent) => e.key === "Enter" && this._create()} />
+            <button class="primary" ?disabled=${!this._newName.trim()} @click=${this._create}>${t("create")}</button>
+          </div>`
+        : nothing}
+      ${!entries.length ? html`<p class="empty">${t("no_schedules")}</p>` : nothing}
+      ${r && !r.week && !this.hass.states[r.entity] ? html`<p class="error">${t("not_found", { entity: r.entity })}</p>` : nothing}
+      ${r && !r.week && this.hass.states[r.entity] ? html`<p class="empty">${t("loading")}</p>` : nothing}
+      ${r?.week ? (this._editing && r.editable ? this._renderEditing(r) : this._renderOverview(r, !!hasEmpty, isAdmin)) : nothing}
+      ${this._error ? html`<p class="error" role="alert">${this._error}</p>` : nothing}
+    </ha-card>`;
+  }
+
+  private _renderOverview(r: Resolved, empty: boolean, isAdmin: boolean) {
+    const t = this._t;
+    const canEdit = r.editable && isAdmin;
+    return html`${this._renderStatus(r)} ${this._renderWeek(r)}
+      ${empty ? html`<p class="empty">${t("empty_plan")}</p>` : nothing}
+      <div class="foot">
+        <span class="grow">${this._note || (!r.editable ? t("yaml_hint") : !isAdmin ? t("readonly_hint") : "")}</span>
+        ${canEdit ? html`<button class="primary" @click=${() => this._edit(r)}>${t("edit")}</button>` : nothing}
+      </div>`;
+  }
+
+  private _renderEditing(r: Resolved) {
+    const t = this._t;
+    const dirty = !!this._draft && !weeksEqual(this._draft, this._base ?? r.week!);
+    return html`<week-painter-editor
+        .week=${this._base}
+        .value=${r.value}
+        .presets=${r.value?.presets ?? []}
+        .lang=${langOf(this.hass?.locale?.language ?? this.hass?.language)}
+        .snapMinutes=${this._config?.snap_minutes ?? 15}
+        .startDay=${this._startDay}
+        .now=${this._now}
+        @week-changed=${(e: CustomEvent<{ week: Week }>) => (this._draft = e.detail.week)}
+      ></week-painter-editor>
+      <div class="foot">
+        <span class="grow">${dirty ? t("unsaved") : ""}</span>
+        <button class="ghost" ?disabled=${this._saving} @click=${this._discard}>${t("discard")}</button>
+        <button class="primary" ?disabled=${!dirty || this._saving} @click=${() => this._save(r)}>${this._saving ? t("saving") : t("save")}</button>
+      </div>`;
+  }
+}
+
+if (!customElements.get("week-painter-card")) customElements.define("week-painter-card", WeekPainterCard);
+
+(window as unknown as { customCards?: unknown[] }).customCards ??= [];
+(window as unknown as { customCards: unknown[] }).customCards.push({
+  type: "week-painter-card",
+  name: "Week Painter",
+  description: "Touch-friendly week editor for Home Assistant schedule helpers.",
+  preview: true,
+  documentationURL: "https://github.com/PXLJAKE/ha-week-painter",
+});
+
+console.info(`%c WEEK-PAINTER %c ${VERSION} `, "color:#fff;background:#2f7d8c;font-weight:700;border-radius:3px 0 0 3px", "color:#2f7d8c;background:#e6f2f4;border-radius:0 3px 3px 0");

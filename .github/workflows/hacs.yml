@@ -1,0 +1,21 @@
+name: HACS validation
+
+# HACS checks the published release, so this runs after a release and once a week.
+# (On pull requests before the first release it cannot pass: there is no release asset yet.)
+on:
+  release:
+    types: [published]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
+        with:
+          category: plugin
