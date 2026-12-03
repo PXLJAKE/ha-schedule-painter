@@ -2,6 +2,11 @@
 
 The authoritative list is [CHANGELOG.md](https://github.com/PXLJAKE/ha-schedule-painter/blob/main/CHANGELOG.md) in the repository. Releases are published on the [releases page](https://github.com/PXLJAKE/ha-schedule-painter/releases).
 
+## 0.2.3
+
+- This documentation website, in English and German. It comes with every release as `schedule-painter-docs-<version>.zip`.
+- README pictures show the current order of the day groups. No change to the card itself.
+
 ## 0.2.2
 
 - The editor now always starts with "Every day". You choose the groups Mon–Fri · Sat · Sun and Mon–Sun yourself when you need them.

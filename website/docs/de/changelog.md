@@ -2,6 +2,11 @@
 
 Die maßgebliche Liste ist [CHANGELOG.md](https://github.com/PXLJAKE/ha-schedule-painter/blob/main/CHANGELOG.md) im Repository. Die Versionen stehen auf der [Release-Seite](https://github.com/PXLJAKE/ha-schedule-painter/releases).
 
+## 0.2.3
+
+- Diese Doku-Website, auf Deutsch und Englisch. Sie kommt mit jedem Release als `schedule-painter-docs-<version>.zip`.
+- README-Bilder zeigen die aktuelle Reihenfolge der Tagesgruppen. Keine Änderung an der Karte selbst.
+
 ## 0.2.2
 
 - Beim Bearbeiten ist jetzt immer zuerst „Jeder Tag“ gewählt. Die Gruppen Mo–Fr · Sa · So und Mo–So wählst du bei Bedarf selbst.
