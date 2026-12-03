@@ -34,7 +34,7 @@ export interface EntityEntry {
   value?: ValueSettings | false;
 }
 
-export interface WeekPainterCardConfig {
+export interface SchedulePainterCardConfig {
   type: string;
   title?: string;
   /** Empty or missing: every schedule helper. */

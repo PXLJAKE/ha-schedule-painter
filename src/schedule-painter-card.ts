@@ -16,10 +16,10 @@ import {
   type Week,
 } from "./model";
 import { translator, langOf, type Translate } from "./i18n";
-import type { EntityEntry, HomeAssistant, ScheduleItem, ValueSettings, WeekPainterCardConfig } from "./types";
+import type { EntityEntry, HomeAssistant, ScheduleItem, ValueSettings, SchedulePainterCardConfig } from "./types";
 import { cardStyles } from "./styles";
-import { valueColor } from "./week-painter-editor";
-import "./week-painter-editor";
+import { valueColor } from "./schedule-painter-editor";
+import "./schedule-painter-editor";
 import "./editor";
 
 const VERSION = "__VERSION__";
@@ -40,9 +40,9 @@ interface Resolved {
   value?: ValueSettings;
 }
 
-export class WeekPainterCard extends LitElement {
+export class SchedulePainterCard extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
-  @state() private _config?: WeekPainterCardConfig;
+  @state() private _config?: SchedulePainterCardConfig;
   @state() private _items = new Map<string, ScheduleItem>();
   @state() private _ids = new Map<string, string>();
   @state() private _yaml = new Map<string, Week>();
@@ -69,14 +69,14 @@ export class WeekPainterCard extends LitElement {
   static styles = cardStyles;
 
   public static getConfigElement(): HTMLElement {
-    return document.createElement("week-painter-card-editor");
+    return document.createElement("schedule-painter-card-editor");
   }
 
-  public static getStubConfig(): Partial<WeekPainterCardConfig> {
+  public static getStubConfig(): Partial<SchedulePainterCardConfig> {
     return {};
   }
 
-  public setConfig(config: WeekPainterCardConfig): void {
+  public setConfig(config: SchedulePainterCardConfig): void {
     if (!config) throw new Error("Invalid configuration");
     if (config.entities !== undefined && !Array.isArray(config.entities)) throw new Error("entities must be a list");
     this._config = { snap_minutes: 15, show_status: true, ...config };
@@ -449,7 +449,7 @@ export class WeekPainterCard extends LitElement {
   private _renderEditing(r: Resolved) {
     const t = this._t;
     const dirty = !!this._draft && !weeksEqual(this._draft, this._base ?? r.week!);
-    return html`<week-painter-editor
+    return html`<schedule-painter-editor
         .week=${this._base}
         .value=${r.value}
         .presets=${r.value?.presets ?? []}
@@ -458,7 +458,7 @@ export class WeekPainterCard extends LitElement {
         .startDay=${this._startDay}
         .now=${this._now}
         @week-changed=${(e: CustomEvent<{ week: Week }>) => (this._draft = e.detail.week)}
-      ></week-painter-editor>
+      ></schedule-painter-editor>
       <div class="foot">
         <span class="grow">${dirty ? t("unsaved") : ""}</span>
         <button class="ghost" ?disabled=${this._saving} @click=${this._discard}>${t("discard")}</button>
@@ -467,15 +467,15 @@ export class WeekPainterCard extends LitElement {
   }
 }
 
-if (!customElements.get("week-painter-card")) customElements.define("week-painter-card", WeekPainterCard);
+if (!customElements.get("schedule-painter-card")) customElements.define("schedule-painter-card", SchedulePainterCard);
 
 (window as unknown as { customCards?: unknown[] }).customCards ??= [];
 (window as unknown as { customCards: unknown[] }).customCards.push({
-  type: "week-painter-card",
-  name: "Week Painter",
+  type: "schedule-painter-card",
+  name: "Schedule Painter",
   description: "Touch-friendly week editor for Home Assistant schedule helpers.",
   preview: true,
-  documentationURL: "https://github.com/PXLJAKE/ha-week-painter",
+  documentationURL: "https://github.com/PXLJAKE/ha-schedule-painter",
 });
 
-console.info(`%c WEEK-PAINTER %c ${VERSION} `, "color:#fff;background:#2f7d8c;font-weight:700;border-radius:3px 0 0 3px", "color:#2f7d8c;background:#e6f2f4;border-radius:0 3px 3px 0");
+console.info(`%c SCHEDULE-PAINTER %c ${VERSION} `, "color:#fff;background:#2f7d8c;font-weight:700;border-radius:3px 0 0 3px", "color:#2f7d8c;background:#e6f2f4;border-radius:0 3px 3px 0");

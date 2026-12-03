@@ -1,7 +1,7 @@
 /** Visual editor for the card settings (no YAML needed). */
 import { LitElement, html, css, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
-import type { EntityEntry, HomeAssistant, Preset, ValueSettings, WeekPainterCardConfig } from "./types";
+import type { EntityEntry, HomeAssistant, Preset, ValueSettings, SchedulePainterCardConfig } from "./types";
 import { langOf } from "./i18n";
 
 type Mode = "auto" | "temperature" | "brightness" | "custom" | "none";
@@ -80,9 +80,9 @@ function modeOf(value: ValueSettings | false | undefined): Mode {
   return "custom";
 }
 
-export class WeekPainterCardEditor extends LitElement {
+export class SchedulePainterCardEditor extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
-  @state() private _config?: WeekPainterCardConfig;
+  @state() private _config?: SchedulePainterCardConfig;
   @state() private _mode: Mode = "auto";
 
   static styles = css`
@@ -91,7 +91,7 @@ export class WeekPainterCardEditor extends LitElement {
     }
   `;
 
-  public setConfig(config: WeekPainterCardConfig): void {
+  public setConfig(config: SchedulePainterCardConfig): void {
     this._config = config;
     this._mode = modeOf(config.value);
   }
@@ -159,7 +159,7 @@ export class WeekPainterCardEditor extends LitElement {
     ev.stopPropagation();
     const d = ev.detail.value;
     const old = this._config!;
-    const config: WeekPainterCardConfig = { type: old.type };
+    const config: SchedulePainterCardConfig = { type: old.type };
     if (d.title) config.title = d.title;
 
     const oldEntries = new Map((old.entities ?? []).map((e) => (typeof e === "string" ? [e, e] : [e.entity, e])) as Array<[string, string | EntityEntry]>);
@@ -202,4 +202,4 @@ export class WeekPainterCardEditor extends LitElement {
   }
 }
 
-if (!customElements.get("week-painter-card-editor")) customElements.define("week-painter-card-editor", WeekPainterCardEditor);
+if (!customElements.get("schedule-painter-card-editor")) customElements.define("schedule-painter-card-editor", SchedulePainterCardEditor);

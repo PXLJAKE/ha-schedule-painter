@@ -1,8 +1,8 @@
 /**
- * <week-painter-editor>: the reusable week editor.
+ * <schedule-painter-editor>: the reusable week editor.
  *
  * It knows nothing about Home Assistant. Give it a week and settings, it fires
- * "week-changed" with the edited week. The Week Painter card uses it, and other
+ * "week-changed" with the edited week. The Schedule Painter card uses it, and other
  * projects (like Heizzentrale) can use the same element.
  *
  *   el.week = { monday: [{ from: 360, to: 480, data: { temperature: 21 } }], ... }
@@ -67,7 +67,7 @@ export function valueColor(pos: number | null): string {
   return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
 }
 
-export class WeekPainterEditor extends LitElement {
+export class SchedulePainterEditor extends LitElement {
   @property({ attribute: false }) week?: Week;
   @property({ attribute: false }) value?: ValueSettings;
   @property({ attribute: false }) presets?: Preset[];
@@ -402,7 +402,7 @@ export class WeekPainterEditor extends LitElement {
 
   protected render() {
     const t = this._t;
-    const modes: GroupMode[] = ["all", "weekdays", "each"];
+    const modes: GroupMode[] = ["all", "each", "weekdays"];
     const groups = this._groups;
     const blocks = this._blocks;
     const sel = this._week[this._days[0]][this._sel];
@@ -577,4 +577,4 @@ function round(v: number, step: number): number {
   return Number((Math.round(v / step) * step).toFixed(d));
 }
 
-if (!customElements.get("week-painter-editor")) customElements.define("week-painter-editor", WeekPainterEditor);
+if (!customElements.get("schedule-painter-editor")) customElements.define("schedule-painter-editor", SchedulePainterEditor);

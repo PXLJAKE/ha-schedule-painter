@@ -22,10 +22,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - name: Build
-        if: hashFiles('src/week-painter-card.ts') != ''
+        if: hashFiles('src/schedule-painter-card.ts') != ''
         run: |
           npm run build
-          size=$(stat -c %s dist/week-painter.js)
+          size=$(stat -c %s dist/schedule-painter.js)
           echo "Bundle size: ${size} bytes"
           echo "### Bundle size: ${size} bytes" >> "$GITHUB_STEP_SUMMARY"
 
