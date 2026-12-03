@@ -101,7 +101,7 @@ export class SchedulePainterEditor extends LitElement {
     if (changed.has("lang")) this._t = translator(this.lang);
     if (changed.has("week") && this.week) {
       this._week = cloneWeek(this.week);
-      this._mode = detectMode(this._week);
+      this._mode = "each"; // always start with single days: nothing is grouped or overwritten by surprise
       this._group = this._groupOfDay(DAYS[this.startDay] ?? "monday");
       this._sel = -1;
       this._undo = [];
