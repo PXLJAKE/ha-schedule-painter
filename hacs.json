@@ -1,6 +1,6 @@
 {
-  "name": "Week Painter",
-  "filename": "week-painter.js",
+  "name": "Schedule Painter",
+  "filename": "schedule-painter.js",
   "homeassistant": "2025.3.0",
   "render_readme": true
 }

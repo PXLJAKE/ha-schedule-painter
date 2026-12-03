@@ -98,8 +98,9 @@ export const editorStyles = [
       padding: 3px;
     }
     .seg button {
-      flex: 1;
-      padding: 8px 4px;
+      flex: 1 1 auto;
+      white-space: nowrap;
+      padding: 8px 6px;
       border-radius: 8px;
       font-size: 13px;
       font-weight: 600;

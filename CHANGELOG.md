@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.2.0
+
+- Neuer Name: **Schedule Painter** (Repo `ha-schedule-painter`, Karte `custom:schedule-painter-card`, Datei `schedule-painter.js`, Baustein `<schedule-painter-editor>`). Wer 0.1.0 nutzt, ändert im Dashboard `custom:week-painter-card` in `custom:schedule-painter-card`.
+- Tagesgruppen-Umschalter in neuer Reihenfolge: Mo–So · Jeder Tag · Mo–Fr · Sa · So. Beschriftung bricht nicht mehr um.
+- README mit Bildern für die Aufnahme in den Marketplace (HACS).
+
 ## 0.1.0
 
 Erste Testversion.

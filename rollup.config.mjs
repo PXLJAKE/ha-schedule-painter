@@ -7,8 +7,8 @@ const { version } = JSON.parse(readFileSync("./package.json", "utf8"));
 const injectVersion = { name: "inject-version", transform: (code) => code.replaceAll("__VERSION__", version) };
 
 export default {
-  input: "src/week-painter-card.ts",
-  output: { file: "dist/week-painter.js", format: "es", sourcemap: false },
+  input: "src/schedule-painter-card.ts",
+  output: { file: "dist/schedule-painter.js", format: "es", sourcemap: false },
   plugins: [
     resolve(),
     injectVersion,
