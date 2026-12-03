@@ -1,0 +1,104 @@
+site_name: Schedule Painter
+site_description: Documentation for Schedule Painter, the touch-friendly week editor card for Home Assistant schedule helpers.
+# Placeholder domain. build.sh removes it after the build, so every link starts
+# with /docs/schedule-painter/ and the folder works on any domain.
+site_url: https://schedule-painter.invalid/docs/schedule-painter/
+# No repo_url on purpose: the theme would then ask the GitHub API for stars on
+# every visit. The site makes no requests to other servers (fonts are off too).
+docs_dir: docs
+site_dir: dist/schedule-painter
+strict: true
+validation:
+  anchors: warn
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+
+theme:
+  name: material
+  logo: assets/icon.png
+  favicon: assets/icon.png
+  font: false
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: cyan
+      accent: deep orange
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: cyan
+      accent: deep orange
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/PXLJAKE/ha-schedule-painter
+      name: Schedule Painter on GitHub
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: folder
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: de
+          name: Deutsch
+          build: true
+          site_description: Dokumentation zu Schedule Painter, der Wochenplan-Karte für die Zeitplan-Helfer von Home Assistant.
+          nav_translations:
+            Home: Start
+            Installation: Installation
+            Configuration: Einstellungen
+            Usage: Nutzung
+            Editing a schedule: Zeitplan bearbeiten
+            Values and automations: Werte und Automationen
+            Reusing the editor: Editor wiederverwenden
+            Privacy and resources: Datenschutz und Ressourcen
+            FAQ: FAQ
+            Troubleshooting: Fehlersuche
+            Changelog: Changelog
+            Contributing: Mitmachen
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Configuration: configuration.md
+  - Usage:
+      - Editing a schedule: usage/editing.md
+      - Values and automations: usage/values.md
+  - Reusing the editor: reuse.md
+  - Privacy and resources: privacy.md
+  - FAQ: faq.md
+  - Troubleshooting: troubleshooting.md
+  - Changelog: changelog.md
+  - Contributing: contributing.md
