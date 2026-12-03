@@ -1,5 +1,11 @@
 # Schedule Painter
 
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/)
+[![Release](https://img.shields.io/github/v/release/PXLJAKE/ha-schedule-painter)](https://github.com/PXLJAKE/ha-schedule-painter/releases)
+[![CI](https://github.com/PXLJAKE/ha-schedule-painter/actions/workflows/ci.yml/badge.svg)](https://github.com/PXLJAKE/ha-schedule-painter/actions/workflows/ci.yml)
+[![HACS validation](https://github.com/PXLJAKE/ha-schedule-painter/actions/workflows/hacs.yml/badge.svg)](https://github.com/PXLJAKE/ha-schedule-painter/actions/workflows/hacs.yml)
+[![License](https://img.shields.io/github/license/PXLJAKE/ha-schedule-painter)](https://github.com/PXLJAKE/ha-schedule-painter/blob/main/LICENSE)
+
 A touch-friendly week editor card for Home Assistant's built-in **Schedule** helper. Paint time blocks with your finger, drag their edges, give each block a value such as a temperature, and save. No extra integration is needed: the card talks to Home Assistant's own schedule API.
 
 <p>
@@ -23,6 +29,10 @@ A touch-friendly week editor card for Home Assistant's built-in **Schedule** hel
 ## Installation
 
 ### Marketplace (HACS)
+
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=PXLJAKE&repository=ha-schedule-painter&category=plugin)
+
+Or by hand:
 
 1. Open **Settings → Marketplace** (HACS).
 2. Search for **Schedule Painter** and install it. Until it is listed, add `https://github.com/PXLJAKE/ha-schedule-painter` as a custom repository of type **Dashboard**.
