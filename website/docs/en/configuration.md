@@ -19,7 +19,7 @@ A block of a Home Assistant schedule can carry extra data. Schedule Painter uses
 
 | Choice | Meaning |
 |---|---|
-| **Detect automatically** | The card looks at the plan. If its blocks already carry a number, that one is used. Otherwise the plan is on/off only. This is the default. |
+| **Detect automatically** | The card looks at the plan. If its blocks already carry a number, that one is used. Otherwise the plan is on/off only. While editing you choose per schedule between on/off, temperature and brightness. This is the default and fits a card that shows different kinds of schedules. |
 | **Temperature (°C)** | Attribute `temperature` in °C, from 5 to 30 in steps of 0.5. |
 | **Brightness (%)** | Attribute `brightness` in %, from 0 to 100. |
 | **Custom value** | You choose the attribute name, the unit, the smallest and largest value, the step and the starting value. |

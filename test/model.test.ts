@@ -14,6 +14,7 @@ import {
   parseTime,
   placeBlock,
   resizeBlock,
+  retypeWeek,
   setDays,
   status,
   toRaw,
@@ -150,6 +151,25 @@ describe("values", () => {
     const w = setDays(emptyWeek(), ["monday"], [b("06:00", "07:00", { temperature: 20 })]);
     expect(detectValueKey(w)).toBe("temperature");
     expect(detectValueKey(emptyWeek())).toBeUndefined();
+  });
+});
+
+describe("kind of value", () => {
+  const w = setDays(emptyWeek(), ["monday"], [b("06:00", "07:00", { temperature: 20 }), { from: 480, to: 540, data: { temperature: 21, note: "x" } }, b("10:00", "11:00")]);
+
+  it("turns a plan with values into on/off only and keeps other data", () => {
+    const off = retypeWeek(w, "temperature", undefined);
+    expect(off.monday[0].data).toBeUndefined();
+    expect(off.monday[1].data).toEqual({ note: "x" });
+    expect(w.monday[0].data).toEqual({ temperature: 20 }); // the original is untouched
+  });
+
+  it("gives every block the new value and keeps numbers already there", () => {
+    const bright = retypeWeek(w, "temperature", "brightness", 80);
+    expect(bright.monday.map((x) => x.data?.brightness)).toEqual([80, 80, 80]);
+    expect(bright.monday[0].data?.temperature).toBeUndefined();
+    const same = retypeWeek(w, undefined, "temperature", 20);
+    expect(same.monday.map((x) => x.data?.temperature)).toEqual([20, 21, 20]);
   });
 });
 

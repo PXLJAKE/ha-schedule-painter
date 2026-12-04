@@ -58,6 +58,12 @@ const de = {
   create: "Anlegen",
   legend_off: "aus",
   more: "Mehr",
+  type_label: "Was gibt ein Block weiter?",
+  type_none: "Nur an/aus",
+  type_temperature: "Temperatur",
+  type_brightness: "Helligkeit",
+  type_help_none: "Der Zeitplan ist während der Blöcke „an“, sonst „aus“. Mehr nicht.",
+  type_help_value: "Jeder Block trägt zusätzlich einen Wert. Automationen lesen ihn als Attribut „{key}“ des Zeitplans, solange der Block läuft.",
 };
 
 export type Key = keyof typeof de;
@@ -122,6 +128,12 @@ const en: Record<Key, string> = {
   create: "Create",
   legend_off: "off",
   more: "More",
+  type_label: "What does a block pass on?",
+  type_none: "On/off only",
+  type_temperature: "Temperature",
+  type_brightness: "Brightness",
+  type_help_none: "The schedule is “on” during the blocks and “off” otherwise. Nothing else.",
+  type_help_value: "Each block also carries a value. Automations read it as the attribute “{key}” of the schedule while the block runs.",
 };
 
 export type Translate = (key: Key | string, vars?: Record<string, string | number>) => string;

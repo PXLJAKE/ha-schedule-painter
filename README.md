@@ -21,6 +21,7 @@ A touch-friendly week editor card for Home Assistant's built-in **Schedule** hel
 - **Day groups** like in thermostat apps: one plan per day, Mon–Fri plus Saturday and Sunday, or one for the whole week.
 - **Paint and drag**: tap or drag over a free spot to add a block, drag a block to move it, drag its handles to change start and end (15-minute grid by default).
 - **A value per block**, for example 21 °C or 60 % brightness, with quick picks like Comfort / Eco / Night. Colours follow the value. Home Assistant shows the value as an attribute of the schedule entity while the block runs, so automations can use it.
+- **One card for different jobs**: while editing you choose per schedule whether its blocks are on/off only or carry a temperature or brightness.
 - **Templates** (workday, home office, weekend, all day, empty), **copy** a day to other days, **undo**, and nothing is written until you press **Save**.
 - **Create** new schedules right in the card.
 - Users who are not admins, and schedules defined in YAML, are shown read-only with a short explanation.

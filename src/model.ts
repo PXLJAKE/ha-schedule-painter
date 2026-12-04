@@ -358,6 +358,30 @@ export function detectValueKey(week: Week): string | undefined {
   return best;
 }
 
+/** Ready-made settings for the two common kinds of value. */
+export const KNOWN_VALUES: Record<"temperature" | "brightness", Required<ValueConfig>> = {
+  temperature: { key: "temperature", unit: "°C", min: 5, max: 30, step: 0.5, default: 20 },
+  brightness: { key: "brightness", unit: "%", min: 0, max: 100, step: 5, default: 80 },
+};
+
+/**
+ * Change what the blocks of a plan carry. The old value is removed, and with a new
+ * key every block gets `fallback` unless it already holds a number there. Other
+ * data of a block is left alone.
+ */
+export function retypeWeek(week: Week, oldKey: string | undefined, newKey: string | undefined, fallback?: number): Week {
+  const out = cloneWeek(week);
+  for (const day of DAYS)
+    out[day] = out[day].map((b) => {
+      const data: BlockData = { ...(b.data ?? {}) };
+      if (oldKey && oldKey !== newKey) delete data[oldKey];
+      if (newKey && typeof data[newKey] !== "number" && fallback !== undefined) data[newKey] = fallback;
+      const { data: _drop, ...rest } = b;
+      return Object.keys(data).length ? { ...rest, data } : rest;
+    });
+  return out;
+}
+
 // ---------- templates ----------
 
 export interface Template {

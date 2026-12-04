@@ -2,6 +2,11 @@
 
 The authoritative list is [CHANGELOG.md](https://github.com/PXLJAKE/ha-schedule-painter/blob/main/CHANGELOG.md) in the repository. Releases are published on the [releases page](https://github.com/PXLJAKE/ha-schedule-painter/releases).
 
+## 0.3.0
+
+- New: while editing you choose per schedule what a block passes on: **On/off only**, **Temperature** or **Brightness**. One card now fits heating plans, light plans and simple switching plans at the same time.
+- Detected temperature and brightness plans get unit, limits and step by themselves.
+
 ## 0.2.3
 
 - This documentation website, in English and German. It comes with every release as `schedule-painter-docs-<version>.zip`.

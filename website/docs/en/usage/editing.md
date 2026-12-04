@@ -12,6 +12,20 @@ Press **Edit** to change the plan. Tapping a day opens the editor on that day.
 
 ![Week overview](../../assets/overview-en.png){ width="320" }
 
+## What a block passes on
+
+At the very top of the editor you choose per schedule what its blocks pass on:
+
+| Choice | Meaning |
+|---|---|
+| **On/off only** | The schedule is "on" during the blocks and "off" otherwise. Good for pumps, plugs or enabling something. |
+| **Temperature** | Each block also carries a temperature in °C. Good for heating plans. |
+| **Brightness** | Each block also carries a brightness in %. Good for light plans. |
+
+You only choose this once. After saving, the card sees from the plan itself what it carries. When you switch, existing blocks get the start value of the new kind and the old value is removed. This, too, is only written when you press **Save**.
+
+The choice is missing when the [card settings](../configuration.md#value-per-block) fix the value. Then every schedule of the card uses what is set there.
+
 ## Day groups
 
 At the top of the editor you choose how the week is split:
