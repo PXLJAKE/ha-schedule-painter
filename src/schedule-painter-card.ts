@@ -4,6 +4,8 @@ import {
   DAYS,
   DAY_MINUTES,
   detectValueKey,
+  KNOWN_VALUES,
+  retypeWeek,
   formatTime,
   fromRaw,
   nowIn,
@@ -38,7 +40,11 @@ interface Resolved {
   item?: ScheduleItem;
   editable: boolean;
   value?: ValueSettings;
+  /** The card settings leave the kind of value open, so it can be chosen while editing. */
+  canType: boolean;
 }
+
+type TypeChoice = "none" | "temperature" | "brightness";
 
 export class SchedulePainterCard extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
@@ -53,6 +59,10 @@ export class SchedulePainterCard extends LitElement {
   @state() private _draft?: Week;
   /** The saved week the editor started from (stable, so the editor keeps its undo history). */
   @state() private _base?: Week;
+  /** The saved week when editing started, to tell whether something changed. */
+  private _orig?: Week;
+  /** Kind of value chosen while editing, per schedule, until the page is reloaded. */
+  @state() private _types = new Map<string, TypeChoice>();
   @state() private _saving = false;
   @state() private _error = "";
   @state() private _note = "";
@@ -237,11 +247,15 @@ export class SchedulePainterCard extends LitElement {
     const week = item ? this._weekOf(item) : this._yaml.get(entry.entity);
     const configured = entry.value !== undefined ? entry.value : this._config?.value;
     let value: ValueSettings | undefined;
+    const canType = configured !== false && !configured?.key;
+    const known = (key: string): ValueSettings => ({ ...(KNOWN_VALUES[key as keyof typeof KNOWN_VALUES] ?? {}), ...(configured || {}), key });
+    const choice = canType ? this._types.get(entry.entity) : undefined;
     if (configured === false) value = undefined;
     else if (configured && configured.key) value = configured;
+    else if (choice) value = choice === "none" ? undefined : known(choice);
     else if (week) {
       const key = detectValueKey(week);
-      value = key ? { ...(configured || {}), key } : undefined;
+      value = key ? known(key) : undefined;
     }
     return {
       entity: entry.entity,
@@ -250,6 +264,7 @@ export class SchedulePainterCard extends LitElement {
       item,
       editable: !!item && st?.attributes.editable !== false,
       value,
+      canType,
     };
   }
 
@@ -316,6 +331,7 @@ export class SchedulePainterCard extends LitElement {
 
   private _edit(r: Resolved, day = this._now.day): void {
     this._base = r.week;
+    this._orig = r.week;
     this._startDay = day;
     this._draft = undefined;
     this._editing = true;
@@ -324,9 +340,25 @@ export class SchedulePainterCard extends LitElement {
   }
 
   private _discard(): void {
+    const entity = this._active;
+    if (entity && this._types.has(entity)) {
+      const types = new Map(this._types);
+      types.delete(entity);
+      this._types = types;
+    }
     this._editing = false;
     this._draft = undefined;
     this._error = "";
+  }
+
+  /** Switch what the blocks carry. The plan in the editor is converted, nothing is saved yet. */
+  private _setType(r: Resolved, choice: TypeChoice): void {
+    const next = choice === "none" ? undefined : KNOWN_VALUES[choice];
+    if ((r.value?.key ?? undefined) === next?.key) return;
+    const week = retypeWeek(this._draft ?? this._base ?? r.week!, r.value?.key, next?.key, next?.default);
+    this._types = new Map(this._types).set(r.entity, choice);
+    this._base = week;
+    this._draft = week;
   }
 
   private async _save(r: Resolved): Promise<void> {
@@ -496,8 +528,22 @@ export class SchedulePainterCard extends LitElement {
 
   private _renderEditing(r: Resolved) {
     const t = this._t;
-    const dirty = !!this._draft && !weeksEqual(this._draft, this._base ?? r.week!);
-    return html`<schedule-painter-editor
+    const dirty = !!this._draft && !weeksEqual(this._draft, this._orig ?? r.week!);
+    const key = r.value?.key;
+    const current: TypeChoice | "other" = !key ? "none" : key === "temperature" || key === "brightness" ? key : "other";
+    return html`${r.canType
+        ? html`<div class="type">
+            <span class="type-label">${t("type_label")}</span>
+            <div class="seg" role="group" aria-label=${t("type_label")}>
+              ${(["none", "temperature", "brightness"] as TypeChoice[]).map(
+                (c) => html`<button class=${current === c ? "on" : ""} aria-pressed=${current === c} @click=${() => this._setType(r, c)}>${t(`type_${c}`)}</button>`,
+              )}
+              ${current === "other" ? html`<button class="on" aria-pressed="true">${key}</button>` : nothing}
+            </div>
+            <p class="hint">${key ? t("type_help_value", { key }) : t("type_help_none")}</p>
+          </div>`
+        : nothing}
+      <schedule-painter-editor
         .week=${this._base}
         .value=${r.value}
         .presets=${r.value?.presets ?? []}

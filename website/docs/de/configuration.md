@@ -19,7 +19,7 @@ Ein Block eines Home-Assistant-Zeitplans kann Zusatzdaten tragen. Schedule Paint
 
 | Auswahl | Bedeutung |
 |---|---|
-| **Automatisch erkennen** | Die Karte schaut in den Plan. Tragen seine Blöcke schon eine Zahl, wird diese genutzt. Sonst ist der Plan nur an/aus. Das ist der Standard. |
+| **Automatisch erkennen** | Die Karte schaut in den Plan. Tragen seine Blöcke schon eine Zahl, wird diese genutzt. Sonst ist der Plan nur an/aus. Beim Bearbeiten wählst du pro Zeitplan selbst zwischen an/aus, Temperatur und Helligkeit. Das ist der Standard und passt, wenn eine Karte verschiedene Arten von Zeitplänen zeigt. |
 | **Temperatur (°C)** | Attribut `temperature` in °C, von 5 bis 30 in Schritten von 0,5. |
 | **Helligkeit (%)** | Attribut `brightness` in %, von 0 bis 100. |
 | **Eigener Wert** | Du legst den Namen des Attributs, die Einheit, den kleinsten und größten Wert, die Schrittweite und den Startwert fest. |

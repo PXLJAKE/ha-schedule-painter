@@ -3,13 +3,11 @@ import { LitElement, html, css, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 import type { EntityEntry, HomeAssistant, Preset, ValueSettings, SchedulePainterCardConfig } from "./types";
 import { langOf } from "./i18n";
+import { KNOWN_VALUES } from "./model";
 
 type Mode = "auto" | "temperature" | "brightness" | "custom" | "none";
 
-export const VALUE_PRESETS: Record<"temperature" | "brightness", ValueSettings> = {
-  temperature: { key: "temperature", unit: "°C", min: 5, max: 30, step: 0.5, default: 20 },
-  brightness: { key: "brightness", unit: "%", min: 0, max: 100, step: 5, default: 80 },
-};
+export const VALUE_PRESETS: Record<"temperature" | "brightness", ValueSettings> = KNOWN_VALUES;
 
 const TXT = {
   de: {

@@ -16,6 +16,10 @@ Weil das die einzige Auswahl ist, die nie etwas ändert. Die anderen Gruppen leg
 
 Eine gröbere Gruppe überschreibt Tage. Die Karte nennt sie vorher und wartet auf dein OK. Siehe [Tagesgruppen](usage/editing.md#tagesgruppen).
 
+## Kann eine Karte Heizpläne und einfache An/Aus-Pläne zusammen zeigen?
+
+Ja. Lass in den Karten-Einstellungen „Automatisch erkennen“ stehen. Dann wählst du beim Bearbeiten pro Zeitplan, ob er nur an/aus ist oder eine Temperatur oder Helligkeit trägt. Siehe [Was ein Block weitergibt](usage/editing.md#was-ein-block-weitergibt).
+
 ## Kann ein Block über Mitternacht laufen?
 
 Ein Tag endet um 24:00. Für einen Block über Mitternacht legst du einen Block bis 24:00 und einen ab 00:00 am nächsten Tag an. Die Statuszeile fasst beide zusammen, wenn sie denselben Wert tragen.

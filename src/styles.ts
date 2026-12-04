@@ -488,6 +488,35 @@ export const cardStyles = [
       border-radius: 10px;
       padding: 8px 10px;
     }
+    .type {
+      display: grid;
+      gap: 6px;
+    }
+    .type-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--wp-muted);
+    }
+    .seg {
+      display: flex;
+      background: var(--wp-off);
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .seg button {
+      flex: 1 1 auto;
+      white-space: nowrap;
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--wp-muted);
+    }
+    .seg button.on {
+      background: var(--wp-surface);
+      color: var(--wp-fg);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    }
     .empty {
       margin: 0;
       color: var(--wp-muted);

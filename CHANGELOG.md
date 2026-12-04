@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.3.0
+
+- Neu: Beim Bearbeiten wählst du pro Zeitplan, was ein Block weitergibt: **Nur an/aus**, **Temperatur** oder **Helligkeit**. So passt eine Karte zu Heizplänen, Lichtplänen und einfachen Schaltplänen zugleich, ohne Einstellungen oder YAML. Die Karte erkennt die Wahl danach am gespeicherten Plan. Die Auswahl erscheint, solange die Karten-Einstellungen den Wert nicht fest vorgeben.
+- Erkannte Temperatur- und Helligkeitspläne bekommen jetzt Einheit, Grenzen und Schrittweite von selbst.
+
 ## 0.2.3
 
 - Doku-Website (Deutsch und Englisch) kommt als `schedule-painter-docs-<version>.zip` mit jedem Release.

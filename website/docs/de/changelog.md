@@ -2,6 +2,11 @@
 
 Die maßgebliche Liste ist [CHANGELOG.md](https://github.com/PXLJAKE/ha-schedule-painter/blob/main/CHANGELOG.md) im Repository. Die Versionen stehen auf der [Release-Seite](https://github.com/PXLJAKE/ha-schedule-painter/releases).
 
+## 0.3.0
+
+- Neu: Beim Bearbeiten wählst du pro Zeitplan, was ein Block weitergibt: **Nur an/aus**, **Temperatur** oder **Helligkeit**. So passt eine Karte zu Heizplänen, Lichtplänen und einfachen Schaltplänen zugleich.
+- Erkannte Temperatur- und Helligkeitspläne bekommen Einheit, Grenzen und Schrittweite von selbst.
+
 ## 0.2.3
 
 - Diese Doku-Website, auf Deutsch und Englisch. Sie kommt mit jedem Release als `schedule-painter-docs-<version>.zip`.

@@ -12,6 +12,20 @@ Mit **Bearbeiten** änderst du den Plan. Ein Tipp auf einen Tag öffnet den Edit
 
 ![Wochenübersicht](../../assets/overview-de.png){ width="320" }
 
+## Was ein Block weitergibt
+
+Ganz oben im Editor wählst du pro Zeitplan, was seine Blöcke weitergeben:
+
+| Auswahl | Bedeutung |
+|---|---|
+| **Nur an/aus** | Der Zeitplan ist während der Blöcke „an“, sonst „aus“. Gut für Pumpen, Steckdosen oder Freigaben. |
+| **Temperatur** | Jeder Block trägt zusätzlich eine Temperatur in °C. Gut für Heizpläne. |
+| **Helligkeit** | Jeder Block trägt zusätzlich eine Helligkeit in %. Gut für Lichtpläne. |
+
+Du musst das nur einmal wählen. Nach dem Speichern erkennt die Karte am Plan selbst, was er trägt. Beim Wechsel bekommen vorhandene Blöcke den Startwert der neuen Art, und der alte Wert wird entfernt. Geschrieben wird auch das erst mit **Speichern**.
+
+Die Auswahl fehlt, wenn die [Karten-Einstellungen](../configuration.md#wert-pro-block) den Wert fest vorgeben. Dann gilt für alle Zeitpläne der Karte, was dort steht.
+
 ## Tagesgruppen
 
 Oben im Editor wählst du, wie die Woche aufgeteilt ist:

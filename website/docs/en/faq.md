@@ -16,6 +16,10 @@ Because it is the only choice that never changes anything. The other groups put 
 
 A coarser group overwrites days. The card names them first and waits for your OK. See [Day groups](usage/editing.md#day-groups).
 
+## Can one card show heating plans and simple on/off plans together?
+
+Yes. Leave the card settings on "Detect automatically". While editing you then choose per schedule whether it is on/off only or carries a temperature or brightness. See [What a block passes on](usage/editing.md#what-a-block-passes-on).
+
 ## Can a block run over midnight?
 
 A day ends at 24:00. For a block over midnight, make one block until 24:00 and one from 00:00 on the next day. The status line joins them when they carry the same value.
